@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Gym Tracker</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-color: #181818;
+            --card-hover: #282828;
+            --spotify-green: #1DB954;
+            --text-main: #FFFFFF;
+            --text-muted: #B3B3B3;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+        }
+        h1 { color: var(--spotify-green); text-align: center; font-size: 2rem;}
+        
+        /* Grid dei Giorni */
+        #days-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .day-card {
+            background-color: var(--card-color);
+            border-radius: 8px;
+            padding: 20px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .day-card:hover { background-color: var(--card-hover); }
+        .day-card h2 { margin: 0 0 10px 0; font-size: 1.5rem; }
+        .day-card p { color: var(--text-muted); margin: 0; }
+
+        /* Vista Singolo Giorno */
+        #day-view { display: none; }
+        .back-btn {
+            background-color: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .back-btn:hover { color: white; border-color: white; }
+        
+        .exercise-card {
+            background-color: var(--card-color);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--spotify-green);
+        }
+        .exercise-header { display: flex; justify-content: space-between; align-items: center;}
+        .exercise-title { font-size: 1.2rem; font-weight: bold; margin: 0;}
+        .exercise-meta { color: var(--spotify-green); font-size: 0.9rem; margin-top: 5px; }
+        
+        /* Spiegazione a tendina */
+        details { margin-top: 15px; background: #222; padding: 10px; border-radius: 6px; }
+        summary { cursor: pointer; color: var(--spotify-green); font-weight: bold; outline: none; }
+        .description { font-size: 0.9rem; color: #ccc; margin-top: 10px; line-height: 1.5; }
+
+        /* Inputs */
+        .input-group {
+            display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap;
+        }
+        .input-box { display: flex; flex-direction: column; }
+        .input-box label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 3px; }
+        input[type="number"], input[type="text"] {
+            background-color: #2a2a2a;
+            border: none;
+            color: white;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: inherit;
+        }
+        input[type="number"] { width: 70px; }
+        input[type="text"] { flex-grow: 1; min-width: 200px;}
+        input:focus { outline: 1px solid var(--spotify-green); }
+    </style>
+</head>
+<body>
+
+    <div id="main-view">
+        <h1>PRO GYM TRACKER</h1>
+        <p style="text-align: center; color: var(--text-muted);">Dieta: 2525 Kcal | TUT: 3-1-X-1</p>
+        <div id="days-grid">
+            </div>
+    </div>
+
+    <div id="day-view">
+        <button class="back-btn" onclick="showMain()">&larr; Torna ai Giorni</button>
+        <h2 id="day-title" style="color: var(--spotify-green);"></h2>
+        <div id="exercises-list"></div>
+    </div>
+
+    <script>
+        // Database completo di tutti e 4 i giorni
+        const workoutData = [
+            {
+                id: "day1", title: "Giorno 1: Upper A", desc: "Focus Petto e Dorso",
+                exercises: [
+                    { id: "d1e1", name: "Panca Piana con Bilanciere", sets: "4", reps: "6", rest: "2 min",
+                      desc: "Occhi sotto la sbarra. Piedi piantati a terra (Leg Drive). Alza il petto, stringi le scapole verso il basso. Non staccare le spalle. Scendi sotto i capezzoli in 3 sec, gomiti a 45°. Spingi esplosivo." },
+                    { id: "d1e2", name: "Spinte Manubri Panca Inclinata", sets: "3", reps: "8-10", rest: "20 sec (SS)",
+                      desc: "Panca a 30° (non 45°). Petto in fuori, scapole chiuse. Non far sbattere i manubri in alto. Scendi in 3 sec finché i manubri sono ai lati del petto. Gomiti leggermente chiusi." },
+                    { id: "d1e3", name: "Croci ai Cavi dall'alto", sets: "3", reps: "12-15", rest: "90 sec",
+                      desc: "Super serie con le spinte. Inclinati leggermente in avanti, schiena dritta. Gomiti leggermente piegati e bloccati. Abbraccia un albero davanti a te, stringi 1 sec, riapri in 3 sec." },
+                    { id: "d1e4", name: "Lat Machine Avanti", sets: "4", reps: "8-10", rest: "90 sec",
+                      desc: "Gambe incastrate. Presa larga senza pollice. Abbassa prima le spalle, poi tira verso le clavicole portando i gomiti dritti in basso. Busto inclinato indietro di 10°." },
+                    { id: "d1e5", name: "Rematore con Bilanciere", sets: "4", reps: "8", rest: "90 sec",
+                      desc: "Schiena dritta, quasi parallela a terra. Ginocchia piegate. Mani come ganci, NON usare i bicipiti. Tira i gomiti verso il soffitto e verso l'ombelico." },
+                    { id: "d1e6", name: "Pull-down braccia tese", sets: "3", reps: "12", rest: "60 sec",
+                      desc: "Sedere in fuori, braccia tese in avanti. Tira la sbarra sulle cosce in un movimento ad arco. Contrai le ascelle (gran dorsale) per 1 sec in fondo." },
+                    { id: "d1e7", name: "Military Press Manubri", sets: "3", reps: "8-10", rest: "90 sec",
+                      desc: "Panca a 75-80° (non 90). Gomiti in avanti di 15-20°, non in linea con le spalle. Spingi in alto senza toccare i manubri, scendi sfiorando le spalle." },
+                    { id: "d1e8", name: "Curl Bilanciere", sets: "3", reps: "10", rest: "20 sec (SS)",
+                      desc: "Gomiti incollati ai fianchi, NON muoverli. Contrai gli addominali. Sali, strizza il bicipite, scendi in 4 sec. Contrai il tricipite in fondo per allungare il bicipite." },
+                    { id: "d1e9", name: "French Press Panca", sets: "3", reps: "10", rest: "90 sec",
+                      desc: "Super serie col curl. Bilanciere sagomato. Braccia inclinate indietro di 10°. Gomiti puntano il soffitto e restano fissi. Piega solo gli avambracci verso la fronte." }
+                ]
+            },
+            {
+                id: "day2", title: "Giorno 2: Lower A", desc: "Focus Quadricipiti e Polpacci",
+                exercises: [
+                    { id: "d2e1", name: "Squat con Bilanciere", sets: "4", reps: "6-8", rest: "2 min",
+                      desc: "Bilanciere sui trapezi. Punte in fuori. Peso su tutto il piede. Scendi aprendo le ginocchia in direzione delle punte. Vai sotto il parallelo, spingi via il pavimento." },
+                    { id: "d2e2", name: "Leg Press 45°", sets: "3", reps: "10", rest: "20 sec (SS)",
+                      desc: "Incastra il bacino, non alzare il sedere. Piedi bassi e stretti sulla pedana (focus quadricipiti). Scendi finché le ginocchia sfiorano il petto, spingi senza bloccare le ginocchia." },
+                    { id: "d2e3", name: "Affondi Camminati", sets: "3", reps: "10/gamba", rest: "90 sec",
+                      desc: "Super serie con pressa. Schiena dritta. Scendi verso il basso, il ginocchio posteriore sfiora terra. Spingi col tallone anteriore." },
+                    { id: "d2e4", name: "Leg Extension", sets: "4", reps: "12", rest: "60 sec",
+                      desc: "Retro del ginocchio aderente al sedile. Punte a martello. Spingi, fermati 2 SECONDI INTERI in cima stringendo, scendi lento." },
+                    { id: "d2e5", name: "Stacchi Romeni Manubri", sets: "3", reps: "8-10", rest: "90 sec",
+                      desc: "Manubri attaccati alle gambe. Spingi il sedere verso il muro dietro. Schiena dritta. Scendi finché tirano i femorali. Stringi i glutei per salire." },
+                    { id: "d2e6", name: "Leg Curl Sdraiato", sets: "3", reps: "10", rest: "60 sec",
+                      desc: "NON alzare il sedere! Spingi il bacino contro la panca. Tira esplosivo, scendi in 3 sec." },
+                    { id: "d2e7", name: "Calf in piedi", sets: "4", reps: "15", rest: "20 sec (SS)",
+                      desc: "Massimo allungamento in basso, ferma il rimbalzo 1 sec. Spingi e contrai 2 sec in cima." },
+                    { id: "d2e8", name: "Calf seduto", sets: "4", reps: "15", rest: "60 sec",
+                      desc: "Super serie coi polpacci in piedi. Stessa tecnica di esecuzione." },
+                    { id: "d2e9", name: "Plank a terra", sets: "3", reps: "Max", rest: "60 sec",
+                      desc: "Retroverto il bacino, stringi forte i glutei e l'addome. Linea d'acciaio." }
+                ]
+            },
+            {
+                id: "day3", title: "Giorno 3: Upper B", desc: "Focus Spalle, Petto Alto, Braccia",
+                exercises: [
+                    { id: "d3e1", name: "Military Press Bilanciere", sets: "4", reps: "6-8", rest: "2 min",
+                      desc: "In piedi, bilanciere alle clavicole. Presa poco più larga delle spalle. Gomiti in avanti. Stringi forte i glutei per proteggere la schiena. Spingi dritto, incastra la testa in avanti in cima." },
+                    { id: "d3e2", name: "Trazioni Supine (o Lat)", sets: "4", reps: "8", rest: "90 sec",
+                      desc: "Palmi verso di te, larghezza spalle. Tira portando il petto verso la sbarra, guardando in alto. Non ingobbirti. Scendi in 3 secondi controllati." },
+                    { id: "d3e3", name: "Spinte Inclinata Manubri", sets: "3", reps: "8-10", rest: "20 sec (SS)",
+                      desc: "Super Serie (Inizio). Panca 30°. Petto in fuori, scapole depresse. Scendi in 3 sec ai lati del petto, gomiti leggermente chiusi. Non far sbattere i manubri in alto." },
+                    { id: "d3e4", name: "Pullover con Manubrio", sets: "3", reps: "10-12", rest: "90 sec",
+                      desc: "Super Serie (Fine). Sdraiato su panca, manubrio sopra il petto, braccia semi-tese. Abbassa dietro la testa tenendo i gomiti bloccati. Senti allungare petto e dorso, poi risali." },
+                    { id: "d3e5", name: "Pulley Basso con Triangolo", sets: "4", reps: "8-10", rest: "90 sec",
+                      desc: "Schiena verticale, petto in fuori. Tira il triangolo allo stomaco, gomiti indietro, chiudi le scapole. Il busto resta di marmo, NON dondolare avanti e indietro." },
+                    { id: "d3e6", name: "Alzate Laterali Manubri", sets: "4", reps: "12", rest: "20 sec (SS)",
+                      desc: "Super Serie (Inizio). Inclinati in avanti di 5°. Solleva nel piano scapolare (30° in avanti rispetto alle spalle). I mignoli puntano leggermente in alto a fine movimento (come versare acqua)." },
+                    { id: "d3e7", name: "Face Pull ai Cavi", sets: "4", reps: "15", rest: "60 sec",
+                      desc: "Super Serie (Fine). Cavo alto, tira la corda verso gli occhi. Separa le mani a fine movimento portando i gomiti alti e all'indietro (come la posa doppio bicipite)." },
+                    { id: "d3e8", name: "Curl Manubri Panca Inclinata", sets: "3", reps: "10", rest: "60 sec",
+                      desc: "Panca a 60°. Braccia a piombo per massimo allungamento del bicipite. Esegui il curl tenendo i gomiti inchiodati e puntati verso il pavimento." },
+                    { id: "d3e9", name: "Pushdown Cavi con Corda", sets: "3", reps: "12", rest: "60 sec",
+                      desc: "Cavo alto. Gomiti incollati alle costole. Spingi in basso e, arrivato in fondo, 'strappa' la corda verso l'esterno allontanando le mani. Contrai 1 sec." }
+                ]
+            },
+            {
+                id: "day4", title: "Giorno 4: Lower B", desc: "Focus Femorali, Glutei e Addome",
+                exercises: [
+                    { id: "d4e1", name: "Hip Thrust con Bilanciere", sets: "4", reps: "8", rest: "2 min",
+                      desc: "Schiena contro panca (sotto le scapole). Bilanciere sul bacino. Tibie a 90° col pavimento in cima. Spingi con i talloni, stringi i glutei per 2 secondi. Guarda avanti, non in alto." },
+                    { id: "d4e2", name: "Pressa 45° (Piedi alti/larghi)", sets: "3", reps: "10", rest: "20 sec (SS)",
+                      desc: "Super Serie (Inizio). Piedi nella parte altissima e larghi (disattiva quadricipiti, focus femorali/glutei). Scendi più che puoi senza staccare il bacino dal sedile." },
+                    { id: "d4e3", name: "Leg Curl Seduto", sets: "3", reps: "12", rest: "90 sec",
+                      desc: "Super Serie (Fine). Blocca le cosce col cuscino. Punte verso il soffitto, tira le caviglie in basso e indietro. Pausa 1 sec in massima contrazione." },
+                    { id: "d4e4", name: "Bulgarian Split Squat", sets: "3", reps: "8/gamba", rest: "90 sec",
+                      desc: "Collo del piede posteriore su panca. Busto leggermente inclinato in avanti. Il ginocchio anteriore non supera troppo la punta. Spingi forte col tallone anteriore." },
+                    { id: "d4e5", name: "Stacco Romeno (RDL) Bilanc.", sets: "4", reps: "8", rest: "90 sec",
+                      desc: "La sbarra DEVE strusciare sulle cosce/tibie mentre scendi, non allontanarla. Spingi il sedere verso il muro dietro. Schiena drittissima. Senti tirare i femorali." },
+                    { id: "d4e6", name: "Leg Extension Singola", sets: "3", reps: "12/gamba", rest: "60 sec",
+                      desc: "Inizia sempre con la gamba più debole. Stessa tecnica della doppia: punte a martello, fermo di 2 secondi in cima stringendo il muscolo." },
+                    { id: "d4e7", name: "Calf Pressa 45°", sets: "4", reps: "12", rest: "60 sec",
+                      desc: "Punta dei piedi sul bordo inferiore. Ginocchia tese ma NON bloccate (tieni un micro-piegamento per sicurezza). Allungamento profondo in basso, spingi esplosivo." },
+                    { id: "d4e8", name: "Crunch al Cavo Alto", sets: "4", reps: "15", rest: "20 sec (SS)",
+                      desc: "Super Serie (Inizio). In ginocchio, di schiena al cavo. Corda dietro la testa. Arrotola la colonna portando i gomiti verso le ginocchia. Non tirare con le braccia." },
+                    { id: "d4e9", name: "Leg Raise Sospensione", sets: "4", reps: "Max", rest: "60 sec",
+                      desc: "Super Serie (Fine). Appeso alla sbarra. Addome contratto per non dondolare. Solleva le ginocchia/gambe. FONDAMENTALE: fai una leggera retroversione del bacino in cima (alza il sedere in avanti)." }
+                ]
+            }
+        ];
+
+        // Funzione per generare la griglia principale
+        function renderMain() {
+            const grid = document.getElementById('days-grid');
+            workoutData.forEach(day => {
+                const card = document.createElement('div');
+                card.className = 'day-card';
+                card.innerHTML = `<h2>${day.title}</h2><p>${day.desc}</p>`;
+                card.onclick = () => showDay(day.id);
+                grid.appendChild(card);
+            });
+        }
+
+        // Funzione per mostrare i dettagli del giorno e caricare i salvataggi
+        function showDay(dayId) {
+            document.getElementById('main-view').style.display = 'none';
+            document.getElementById('day-view').style.display = 'block';
+            
+            const dayData = workoutData.find(d => d.id === dayId);
+            document.getElementById('day-title').innerText = dayData.title;
+            
+            const list = document.getElementById('exercises-list');
+            list.innerHTML = ''; // pulisci
+
+            dayData.exercises.forEach(ex => {
+                // Recupera i dati salvati dal LocalStorage
+                const savedKg = localStorage.getItem(`${ex.id}-kg`) || '';
+                const savedReps = localStorage.getItem(`${ex.id}-reps`) || '';
+                const savedNotes = localStorage.getItem(`${ex.id}-notes`) || '';
+
+                const exCard = document.createElement('div');
+                exCard.className = 'exercise-card';
+                exCard.innerHTML = `
+                    <div class="exercise-header">
+                        <p class="exercise-title">${ex.name}</p>
+                    </div>
+                    <p class="exercise-meta">${ex.sets} Serie x ${ex.reps} Rip | Rec: ${ex.rest}</p>
+                    
+                    <details>
+                        <summary>Spiegazione Tecnica (Clicca)</summary>
+                        <p class="description">${ex.desc}</p>
+                    </details>
+
+                    <div class="input-group">
+                        <div class="input-box">
+                            <label>Kg</label>
+                            <input type="number" id="${ex.id}-kg" value="${savedKg}" placeholder="Es: 80" onchange="saveData('${ex.id}', 'kg', this.value)">
+                        </div>
+                        <div class="input-box">
+                            <label>Ripetizioni fatte</label>
+                            <input type="number" id="${ex.id}-reps" value="${savedReps}" placeholder="Es: 6" onchange="saveData('${ex.id}', 'reps', this.value)">
+                        </div>
+                        <div class="input-box" style="flex-grow: 1;">
+                            <label>Note della settimana</label>
+                            <input type="text" id="${ex.id}-notes" value="${savedNotes}" placeholder="Es: Fatto 7kg, la prossima provo 8kg" onchange="saveData('${ex.id}', 'notes', this.value)">
+                        </div>
+                    </div>
+                `;
+                list.appendChild(exCard);
+            });
+        }
+
+        function showMain() {
+            document.getElementById('main-view').style.display = 'block';
+            document.getElementById('day-view').style.display = 'none';
+        }
+
+        // Funzione magica che salva i dati nel tuo browser
+        function saveData(exId, type, value) {
+            localStorage.setItem(`${exId}-${type}`, value);
+        }
+
+        // Avvia l'app
+        renderMain();
+    </script>
+</body>
+</html>
